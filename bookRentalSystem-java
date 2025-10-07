@@ -1,0 +1,98 @@
+import java.util.*;
+
+public class BookRentalSystem {
+
+    private Map<Integer, TreeMap<Integer, List<Integer>>> books;
+    private Map<Integer, Map<Integer, Integer>> priceMap;
+    private Set<List<Integer>> rentedSet;
+
+    public BookRentalSystem(int n, int[][] entries) {
+        books = new HashMap<>();
+        priceMap = new HashMap<>();
+        rentedSet = new HashSet<>();
+
+        for (int[] entry : entries) {
+            int shop = entry[0];
+            int book = entry[1];
+            int price = entry[2];
+
+            books.putIfAbsent(book, new TreeMap<>());
+            priceMap.putIfAbsent(book, new HashMap<>());
+
+            books.get(book).putIfAbsent(price, new ArrayList<>());
+            books.get(book).get(price).add(shop);
+
+            priceMap.get(book).put(shop, price);
+        }
+    }
+
+    public List<Integer> search(int book) {
+        List<Integer> result = new ArrayList<>();
+
+        if (books.containsKey(book)) {
+            for (Map.Entry<Integer, List<Integer>> entry : books.get(book).entrySet()) {
+                List<Integer> shops = new ArrayList<>(entry.getValue());
+                Collections.sort(shops);
+
+                for (int shop : shops) {
+                    result.add(shop);
+                    if (result.size() == 5) return result;
+                }
+            }
+        }
+        return result;
+    }
+
+    public void rent(int shop, int book) {
+        if (priceMap.containsKey(book) && priceMap.get(book).containsKey(shop)) {
+            int price = priceMap.get(book).get(shop);
+            books.get(book).get(price).remove(Integer.valueOf(shop));
+            rentedSet.add(List.of(shop, book, price));
+        }
+    }
+
+    public void drop(int shop, int book) {
+        if (priceMap.containsKey(book) && priceMap.get(book).containsKey(shop)) {
+            int price = priceMap.get(book).get(shop);
+            rentedSet.remove(List.of(shop, book, price));
+
+            books.putIfAbsent(book, new TreeMap<>());
+            books.get(book).putIfAbsent(price, new ArrayList<>());
+            books.get(book).get(price).add(shop);
+        }
+    }
+
+    public List<List<Integer>> report() {
+        List<List<Integer>> rentedList = new ArrayList<>(rentedSet);
+
+        rentedList.sort((a, b) -> {
+            if (!a.get(2).equals(b.get(2))) return a.get(2) - b.get(2);
+            if (!a.get(0).equals(b.get(0))) return a.get(0) - b.get(0);
+            return a.get(1) - b.get(1);
+        });
+
+        List<List<Integer>> result = new ArrayList<>();
+        for (int i = 0; i < Math.min(5, rentedList.size()); i++) {
+            result.add(List.of(rentedList.get(i).get(0), rentedList.get(i).get(1)));
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        int[][] entries = {
+            {0, 101, 20},
+            {0, 102, 25},
+            {1, 101, 22},
+            {2, 103, 30},
+            {1, 104, 40}
+        };
+
+        BookRentalSystem system = new BookRentalSystem(3, entries);
+
+        System.out.println("Search Book 101: " + system.search(101));
+        system.rent(0, 101);
+        System.out.println("After renting Book 101 from Shop 0, report: " + system.report());
+        system.drop(0, 101);
+        System.out.println("After dropping Book 101, search again: " + system.search(101));
+    }
+}
